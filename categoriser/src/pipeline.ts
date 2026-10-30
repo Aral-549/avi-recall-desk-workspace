@@ -364,7 +364,7 @@ export function createCategoriser(deps: CategoriserDeps): Categoriser {
     if (deps.extract?.mock) {
       sidecar = { state: "mock" };
     } else {
-      const s = await sidecarHealth({ sidecarUrl: deps.extract?.sidecarUrl, fetchImpl: deps.extract?.fetchImpl ?? fetch }).catch(() => ({ reachable: false as const }));
+      const s = await sidecarHealth({ sidecarUrl: deps.extract?.sidecarUrl, allowRemote: deps.extract?.allowRemoteSidecar, fetchImpl: deps.extract?.fetchImpl ?? fetch }).catch(() => ({ reachable: false as const }));
       sidecar = s.reachable ? { state: "ready", mode: "mode" in s ? s.mode : undefined } : { state: "unavailable" };
     }
     return {

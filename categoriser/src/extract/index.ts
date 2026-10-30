@@ -25,6 +25,8 @@ export type ExtractDeps = {
   fixtures?: ReadonlyMap<string, Extraction>;
   fetchImpl?: typeof fetch;
   sidecarUrl?: string;
+  /** Accept a non-loopback sidecar URL. Only for operator-configured internal URLs. */
+  allowRemoteSidecar?: boolean;
   githubToken?: string;
   ocr?: OcrRunner;
   pdf?: PdfReader;
@@ -103,7 +105,7 @@ async function extractUrl(
   if (detected.source === "youtube") {
     return extractYoutube(url, { fetchImpl, now: deps.now });
   }
-  return extractViaSidecar(url, { fetchImpl, sidecarUrl: deps.sidecarUrl, now: deps.now });
+  return extractViaSidecar(url, { fetchImpl, sidecarUrl: deps.sidecarUrl, allowRemote: deps.allowRemoteSidecar, now: deps.now });
 }
 
 /**

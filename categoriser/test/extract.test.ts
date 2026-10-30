@@ -271,6 +271,21 @@ describe("extract: sidecar", () => {
     expect(r.text!.length).toBe(20_000);
   });
 
+  it("accepts a non-loopback sidecar URL only when explicitly allowed, and keeps its path prefix", async () => {
+    expect(() => sidecarOrigin("https://svc.internal/base", { allowRemote: true })).not.toThrow();
+    expect(() => sidecarOrigin("ftp://svc.internal", { allowRemote: true })).toThrow(CategoriserError);
+    expect(() => sidecarOrigin("https://user:pw@svc.internal", { allowRemote: true })).toThrow(CategoriserError);
+    expect(() => sidecarOrigin("https://svc.internal")).toThrow(CategoriserError);
+
+    const { impl, calls } = fakeFetch(() => json({ status: "ok", title: "T" }));
+    await extract(
+      item({ url: "https://example.com/x" }),
+      { type: "link", source: "web" },
+      { fetchImpl: impl, sidecarUrl: "https://svc.internal/base", allowRemoteSidecar: true, now },
+    );
+    expect(String(calls[0]!.url)).toBe("https://svc.internal/base/extract");
+  });
+
   it("refuses non-loopback sidecar URLs", async () => {
     expect(() => sidecarOrigin("http://10.0.0.5:8787")).toThrow(CategoriserError);
     expect(() => sidecarOrigin("https://127.0.0.1:8787")).toThrow(CategoriserError);

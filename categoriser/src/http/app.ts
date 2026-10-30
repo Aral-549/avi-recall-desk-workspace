@@ -22,7 +22,7 @@ export type HttpDeps = {
   categoriser: Categoriser;
   bulk: BulkDeps;
   authenticate: Authenticator;
-  /** Accepted `Host` header names (DNS-rebinding guard). Defaults to loopback names. */
+  /** Accepted `Host` header names (DNS-rebinding guard). Defaults to loopback names; `*` accepts any. */
   allowedHosts?: string[];
   log?: (e: HttpLogEvent) => void;
 };
@@ -135,7 +135,7 @@ export function createHttpHandler(deps: HttpDeps) {
   const hostAllowed = (req: IncomingMessage): boolean => {
     const host = (req.headers.host ?? "").toLowerCase();
     const name = host.startsWith("[") ? host.slice(0, host.indexOf("]") + 1) : host.split(":")[0]!;
-    return hosts.has(name);
+    return hosts.has("*") || hosts.has(name);
   };
 
   async function dispatch(req: IncomingMessage, res: ServerResponse): Promise<string> {

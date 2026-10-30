@@ -272,3 +272,15 @@ def test_mock_mode_serves_fixtures_without_network(monkeypatch):
     assert hit["status"] == "ok" and hit["title"] == fixture["result"]["title"]
     assert client.post("/extract", json={"url": "https://unknown.example/"}).json()["status"] == "not_found"
     assert client.get("/health").json() == {"ok": True, "mode": "mock", "version": "1.0.0", "fixtures": 1}
+
+
+def test_asgi_entrypoint_serves_live_health(monkeypatch, tmp_path):
+    monkeypatch.setenv("EXTRACTOR_CACHE_DIR", str(tmp_path))
+    import importlib
+
+    import extractor.asgi as asgi
+
+    asgi = importlib.reload(asgi)
+    body = TestClient(asgi.app).get("/health").json()
+    assert body["ok"] is True
+    assert body["mode"] == "live"

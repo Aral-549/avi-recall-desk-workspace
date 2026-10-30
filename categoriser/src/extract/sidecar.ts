@@ -7,18 +7,39 @@ export const DEFAULT_SIDECAR_URL = "http://127.0.0.1:8787";
 const SIDECAR_TIMEOUT_MS = 8_000; // sidecar's own 5 s fetch deadline + parse headroom
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
-/** The sidecar must be local: it is the only generic fetcher, so the TS side never reaches arbitrary hosts. */
-export function sidecarOrigin(raw: string = DEFAULT_SIDECAR_URL): URL {
+/**
+ * The sidecar is the only generic fetcher, so the TS side never reaches arbitrary hosts.
+ * It must be loopback unless the operator opts in with `allowRemote` (a platform-injected
+ * internal service URL, e.g. a Vercel service binding). The URL always comes from operator
+ * config, never from item data.
+ */
+export function sidecarOrigin(raw: string = DEFAULT_SIDECAR_URL, opts: { allowRemote?: boolean } = {}): URL {
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
     throw new CategoriserError("config", "extract", "invalid sidecar URL");
   }
+  if (opts.allowRemote) {
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      throw new CategoriserError("config", "extract", "sidecar URL must be http or https");
+    }
+    if (url.username || url.password) {
+      throw new CategoriserError("config", "extract", "sidecar URL must not contain credentials");
+    }
+    return url;
+  }
   if (url.protocol !== "http:" || !LOOPBACK.has(url.hostname)) {
     throw new CategoriserError("config", "extract", "sidecar URL must be http on a loopback host");
   }
   return url;
+}
+
+/** Resolve an endpoint under the sidecar base, keeping any path prefix the base carries. */
+function sidecarEndpoint(origin: URL, endpoint: string): string {
+  const base = new URL(origin);
+  if (!base.pathname.endsWith("/")) base.pathname += "/";
+  return new URL(endpoint, base).toString();
 }
 
 const SidecarResponseSchema = z
@@ -34,17 +55,17 @@ const SidecarResponseSchema = z
   })
   .passthrough();
 
-export type SidecarDeps = { fetchImpl: typeof fetch; sidecarUrl?: string; now: () => Date };
+export type SidecarDeps = { fetchImpl: typeof fetch; sidecarUrl?: string; allowRemote?: boolean; now: () => Date };
 
 function isConnectionFailure(err: unknown): boolean {
   return err instanceof ExtractFailure && err.status === "error";
 }
 
 export async function extractViaSidecar(pageUrl: string, deps: SidecarDeps): Promise<Extraction> {
-  const origin = sidecarOrigin(deps.sidecarUrl);
+  const origin = sidecarOrigin(deps.sidecarUrl, { allowRemote: deps.allowRemote });
   let res;
   try {
-    res = await fetchCapped(new URL("/extract", origin).toString(), {
+    res = await fetchCapped(sidecarEndpoint(origin, "extract"), {
       fetchImpl: deps.fetchImpl,
       allowedHosts: [origin.hostname],
       allowHttp: true,
@@ -80,9 +101,9 @@ export async function extractViaSidecar(pageUrl: string, deps: SidecarDeps): Pro
 export type SidecarHealth = { reachable: boolean; mode?: string };
 
 export async function sidecarHealth(deps: Omit<SidecarDeps, "now">): Promise<SidecarHealth> {
-  const origin = sidecarOrigin(deps.sidecarUrl);
+  const origin = sidecarOrigin(deps.sidecarUrl, { allowRemote: deps.allowRemote });
   try {
-    const res = await fetchCapped(new URL("/health", origin).toString(), {
+    const res = await fetchCapped(sidecarEndpoint(origin, "health"), {
       fetchImpl: deps.fetchImpl,
       allowedHosts: [origin.hostname],
       allowHttp: true,

@@ -20,7 +20,9 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   } catch {
     return NextResponse.json({ error: { code: "configuration", message: "Categoriser URL is invalid" } }, { status: 503 });
   }
-  target.pathname = `/${path.map(encodeURIComponent).join("/")}`;
+  // Resolve under the base so a path prefix on a service-binding URL is preserved.
+  if (!target.pathname.endsWith("/")) target.pathname += "/";
+  target = new URL(path.map(encodeURIComponent).join("/"), target);
   target.search = request.nextUrl.search;
 
   const headers = new Headers();

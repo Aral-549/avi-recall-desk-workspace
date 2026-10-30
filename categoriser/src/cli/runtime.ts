@@ -57,7 +57,14 @@ export const createRuntime: RuntimeFactory = async (opts) => {
     storage,
     provider,
     embedder: mock ? hashEmbedder : createMiniLmEmbedder({ allowDownload: true }),
-    extract: mock ? { mock: true } : { sidecarUrl: env.CATEGORISER_SIDECAR_URL, githubToken: env.GITHUB_TOKEN },
+    extract: mock
+      ? { mock: true }
+      : {
+          sidecarUrl: env.CATEGORISER_SIDECAR_URL,
+          // An explicitly configured sidecar URL is operator-trusted (e.g. a Vercel service binding).
+          allowRemoteSidecar: Boolean(env.CATEGORISER_SIDECAR_URL),
+          githubToken: env.GITHUB_TOKEN,
+        },
     log: opts.log,
   });
 

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "nextjs",
+      "bindings": [
+        { "type": "service", "service": "categoriser", "format": "url", "env": "CATEGORISER_URL" }
+      ]
+    },
+    "categoriser": {
+      "root": "categoriser",
+      "runtime": "container",
+      "entrypoint": "Dockerfile",
+      "bindings": [
+        { "type": "service", "service": "categoriser-extractor", "format": "url", "env": "CATEGORISER_SIDECAR_URL" }
+      ]
+    },
+    "categoriser-extractor": {
+      "root": "categoriser-extractor",
+      "framework": "fastapi",
+      "entrypoint": "extractor.asgi:app"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": { "service": "app" } }
+  ]
+}
