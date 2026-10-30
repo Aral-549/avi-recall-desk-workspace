@@ -1,12 +1,35 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Cabin_Sketch, Cutive_Mono, Figtree, Reenie_Beanie } from 'next/font/google'
+import localFont from 'next/font/local'
 import './recall-desk.css'
+import './sketchbook-readability.css'
 
-const interfaceFont = Figtree({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-interface' })
-const sketchDisplayFont = Cabin_Sketch({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-sketch' })
-const pencilFont = Reenie_Beanie({ subsets: ['latin'], weight: '400', variable: '--font-pencil' })
-const typewriterFont = Cutive_Mono({ subsets: ['latin'], weight: '400', variable: '--font-typewriter' })
+const interfaceFont = localFont({
+  src: './fonts/Figtree-wght.ttf',
+  weight: '300 900',
+  variable: '--font-interface',
+  display: 'swap',
+})
+const sketchDisplayFont = localFont({
+  src: [
+    { path: './fonts/CabinSketch-Regular.ttf', weight: '400' },
+    { path: './fonts/CabinSketch-Bold.ttf', weight: '700' },
+  ],
+  variable: '--font-sketch',
+  display: 'swap',
+})
+const pencilFont = localFont({
+  src: './fonts/ReenieBeanie-Regular.ttf',
+  weight: '400',
+  variable: '--font-pencil',
+  display: 'swap',
+})
+const typewriterFont = localFont({
+  src: './fonts/CutiveMono-Regular.ttf',
+  weight: '400',
+  variable: '--font-typewriter',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: 'AVI — Recall Desk',
@@ -30,7 +53,6 @@ export const metadata: Metadata = {
     apple: '/apple-icon.png',
   },
 }
-
 export const viewport: Viewport = {
   colorScheme: 'light',
   themeColor: [

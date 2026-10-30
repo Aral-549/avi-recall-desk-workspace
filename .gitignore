@@ -26,3 +26,24 @@ dist/
 __pycache__/
 .pytest_cache/
 .venv/
+
+.vercel
+
+# Media & Brag Output
+brag-output/
+*.mp4
+*.webm
+promotional-hero-new.jpg
+promotional-image.jpg
+promotional-poster.png
+public/brag.jpg
+public/brag.mp4
+public/promo-template.html
+public/promotional-hero-new.jpg
+public/promotional-image.jpg
+public/promotional-poster.png
+build_sketchbook_composition.py
+apply_zero_dead_frames.py
+update_composition.py
+verify_dead_frames.py
+.agents/

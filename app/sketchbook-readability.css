@@ -1,0 +1,206 @@
+/* Daily-use typography and layout. Keep illustration lettering in the sketchbook. */
+.sketchbook-app {
+  --soft: #56565c;
+  --reading-font: var(--font-interface), 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--reading-font);
+  overflow-wrap: anywhere;
+}
+
+.sketchbook-app :is(button, input, textarea, select, .hand-link, .tile-bottom a) {
+  font-family: var(--reading-font);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.sketchbook-app :is(p, blockquote, strong, input, textarea, button, a).font-hand:not(.hero-kicker),
+.sketchbook-app .index-row span.font-hand,
+.sketchbook-app :is(.index-empty, .detail-empty).font-hand,
+.sketchbook-app .sketch-toast > span {
+  font-family: var(--reading-font) !important;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.sketchbook-app :is(.font-type, .brand-edition, .filed-stamp, .pad-heading, .storage-notice) {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.sketchbook-app .menu-content button .font-type { font-size: 16px; }
+
+.sketchbook-app :is(button, select, .hand-link, .tile-bottom a) {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.sketchbook-app :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--graphite);
+  outline-offset: 4px;
+}
+
+.sketchbook-app :is(input, textarea)::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+.sketchbook-app :is(.header-brand-room, .dropdown-wrap, .menu-content, .studies-heading > div,
+  .tile-top > span, .tile-bottom > span, .detail-content, .ask-content, .ask-turn, .dialog-inner) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sketch-header { gap: 20px 28px; padding-top: 24px; padding-bottom: 24px; }
+.header-brand-room { gap: 18px; }
+.sketchbook-app .room-select { max-width: 100%; white-space: normal; text-align: left; }
+.room-select > span { min-width: 0; overflow-wrap: anywhere; }
+.room-select > svg:not(.sketch-frame) { flex-shrink: 0; }
+.sketch-nav { gap: 8px 18px; }
+.sketchbook-app .nav-sketch { padding: 8px 2px; }
+.sketch-menu { width: min(320px, calc(100vw - 40px)); background: var(--paper); }
+.menu-content button { padding: 10px 8px; }
+.menu-content button > :is(span, svg) { flex-shrink: 0; }
+.storage-notice { flex-wrap: wrap; align-items: center; justify-content: space-between; }
+
+.desk-hero { gap: 32px; padding-bottom: 40px; }
+.sketchbook-app p.hero-description.font-hand { max-width: 45ch; font-size: 18px; line-height: 1.65; }
+.hero-actions { gap: 12px; }
+.capture-pad { padding: 24px; }
+.capture-kind-row { gap: 8px; }
+.sketchbook-app .capture-kind { padding: 8px 10px; }
+.capture-kind.selected { background: rgba(44, 44, 47, .07); }
+.sketchbook-app .capture-text { min-height: 120px; margin-top: 16px; padding: 8px 4px; }
+.sketchbook-app .capture-why { min-height: 48px; padding: 8px 4px; }
+.capture-bottom { gap: 12px; }
+.capture-bottom .capture-why { flex-basis: 100%; }
+.capture-bottom .pin-submit { margin-left: auto; }
+.staged-files { font-size: 16px; }
+.staged-file > span { min-width: 0; }
+.staged-file button { padding: 8px; }
+.pad-heading, .pad-actions { flex-wrap: wrap; }
+
+.studies-heading { flex-wrap: wrap; align-items: start; gap: 20px; }
+.studies-heading > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.studies-heading .section-number { flex-basis: 100%; }
+.studies-sort { max-width: 28ch; padding-top: 8px; }
+.studies-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px; align-items: start; }
+.study-tile { gap: 14px; min-height: 0; padding: 22px; }
+.study-tile:has(.expandable-text[data-expanded="true"]) { transform: none !important; }
+.study-tile h3 { font-size: 30px; line-height: 1.2; }
+.tile-top, .tile-bottom { flex-wrap: wrap; gap: 10px; }
+.tile-tags { gap: 8px; }
+.tile-tags span { padding: 3px 7px; }
+.tile-bottom a, .fields-toggle, .hand-link { display: inline-flex; align-items: center; }
+.tile-field { flex-wrap: wrap; gap: 12px; }
+.tile-field > div:first-child { flex: 1 1 180px; }
+.field-actions { flex-wrap: wrap; gap: 8px; }
+.field-actions button { padding: 8px 12px; }
+.tile-field-links { flex-wrap: wrap; gap: 12px; }
+.sketchbook-app .filed-stamp { font-size: 16px; }
+
+.review-title { margin-bottom: 28px; }
+.review-title p { margin-top: 14px; }
+.review-study { padding: 28px; }
+.review-study-top, .review-controls { flex-wrap: wrap; }
+.review-study h2 { line-height: 1.2; }
+.review-fields { gap: 22px; margin-top: 20px; padding-top: 20px; }
+.review-field { flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.review-field > div:first-child { flex: 1 1 280px; }
+.review-field .font-type, .tile-field .font-type { margin-bottom: 6px; }
+.empty-study { gap: 16px; }
+.empty-study .sketch-frame { max-height: none; height: 100%; }
+
+.index-controls { gap: 12px; }
+.index-search { padding: 10px 14px; }
+.index-search input { min-height: 44px; }
+.sketchbook-app .filter-label select { max-width: 100%; min-height: 48px; }
+.index-layout { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); }
+.index-row { padding: 16px 10px; }
+.index-row > div { gap: 8px; }
+.index-row strong { font-size: 26px; line-height: 1.25; }
+.sketchbook-app .index-row span.font-hand {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  max-height: 4.8em;
+  overflow: hidden;
+}
+.index-row > svg { flex-shrink: 0; }
+.detail-content { gap: 16px; }
+.detail-data { grid-template-columns: minmax(80px, auto) minmax(0, 1fr); gap: 12px; }
+.detail-content h2 { line-height: 1.2; }
+
+.ask-content { gap: 16px; }
+.ask-prompts { gap: 12px; }
+.ask-turns { gap: 16px; max-height: min(520px, 65vh); }
+.ask-turn { max-width: 95%; padding: 14px; }
+.ask-turn > span { margin-bottom: 8px; }
+.ask-citation { padding: 8px 0; overflow-wrap: anywhere; }
+.ask-form { flex-wrap: wrap; gap: 12px; }
+.ask-form input { flex: 1 1 220px; min-height: 48px; max-width: 100%; }
+.ask-form .touch-box { margin-left: auto; }
+.sketch-toast { align-items: flex-start; background: var(--paper); }
+.sketch-toast > span { min-width: 0; padding: 8px 0; }
+.sketch-toast > button { flex-shrink: 0; padding: 8px; }
+.new-room-dialog { background: var(--paper); }
+.new-room-dialog form { gap: 16px; }
+.new-room-dialog input { min-height: 48px; max-width: 100%; }
+.dialog-top { align-items: center; gap: 12px; }
+.sketch-footer p { max-width: 55ch; }
+
+.expandable-text { position: relative; z-index: 1; min-width: 0; }
+.sketchbook-app .expandable-text-content {
+  margin: 0;
+  color: var(--lead);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.expandable-text[data-expanded="false"] .expandable-text-content {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  max-height: 6.4em;
+  overflow: hidden;
+}
+.text-disclosure-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--graphite);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.expandable-text[data-expanded="true"] .text-disclosure-toggle svg { transform: rotate(180deg); }
+
+@media (max-width: 900px) {
+  .desk-hero, .index-layout { grid-template-columns: minmax(0, 1fr); }
+  .hero-wordmark { width: min(320px, 100%); }
+  .hero-copy { max-width: 640px; }
+  .sketchbook-app .hero-description { max-width: 55ch; }
+}
+
+@media (max-width: 520px) {
+  .sketch-header { display: flex; flex-direction: column; align-items: stretch; }
+  .header-brand-room { display: grid; gap: 18px; }
+  .sketch-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+  .sketchbook-app .nav-sketch { text-align: left; white-space: normal; }
+  .tools-wrap { grid-column: 1 / -1; margin-left: 0; justify-self: start; }
+  .tools-menu { left: 0; right: auto; }
+  .hero-wordmark { width: min(260px, 100%); }
+  .desk-hero { padding-top: 0; }
+  .capture-pad, .study-tile, .review-study { padding: 18px; }
+  .capture-kind-row { gap: 8px; }
+  .studies-count { font-size: 26px; }
+  .studies-sort { max-width: 100%; }
+  .filter-label { flex: 1 1 100%; min-width: 0; }
+  .review-field > div:first-child { flex-basis: auto; }
+  .detail-data { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .detail-data strong { margin-bottom: 12px; }
+  .ask-turn { max-width: 100%; }
+  .sketch-modal-scrim { padding-top: 24px; }
+}

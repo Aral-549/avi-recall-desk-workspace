@@ -21,7 +21,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react'
 import { hasSuggestions, liveItems, useAvi } from '@/lib/avi/store'
 import { TAXONOMY, tagLabel } from '@/lib/avi/taxonomy'
 import { REJECTABLE_FIELDS, type FieldName, type Item } from '@/lib/avi/types'
@@ -54,6 +54,46 @@ function sourceFor(item: Item): string {
 
 function summaryFor(item: Item): string {
   return item.fields.oneLineSummary?.value?.trim() || item.rawContent || item.whyISavedThis || 'A saved study from your archive.'
+}
+
+function ExpandableText({ text, className = '' }: { text: string; className?: string }) {
+  const contentId = useId()
+  const contentRef = useRef<HTMLParagraphElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const [overflows, setOverflows] = useState(false)
+  const [expandedText, setExpandedText] = useState<string | null>(null)
+  const expanded = expandedText === text
+
+  useEffect(() => {
+    const toggle = toggleRef.current
+    if (expanded || !toggle || document.activeElement !== toggle) return
+    const bounds = toggle.getBoundingClientRect()
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) toggle.scrollIntoView({ block: 'nearest' })
+  }, [expanded])
+
+  useEffect(() => {
+    const content = contentRef.current
+    if (!content) return
+    let active = true
+    const measure = () => {
+      if (!active) return
+      const lineHeight = parseFloat(getComputedStyle(content).lineHeight)
+      setOverflows(content.scrollHeight > lineHeight * 4 + 1)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(content)
+    void document.fonts.ready.then(measure)
+    return () => { active = false; observer.disconnect() }
+  }, [text])
+
+  return <div className="expandable-text" data-expanded={expanded}>
+    <p ref={contentRef} id={contentId} className={`font-hand expandable-text-content ${className}`}>{text}</p>
+    {overflows && <button ref={toggleRef} type="button" className="text-disclosure-toggle" aria-expanded={expanded} aria-controls={contentId}
+      onClick={() => setExpandedText(expanded ? null : text)}>
+      {expanded ? 'Show less' : 'Show more'}<ChevronDown size={16} aria-hidden="true" />
+    </button>}
+  </div>
 }
 
 function dateLabel(value: string): string {
@@ -372,6 +412,51 @@ export default function SketchbookPage() {
   const [askTurns, setAskTurns] = useState<ChatTurn[]>([])
   const [notice, setNotice] = useState('')
   const uploadRef = useRef<HTMLInputElement>(null)
+  const roomTriggerRef = useRef<HTMLButtonElement>(null)
+  const toolsTriggerRef = useRef<HTMLButtonElement>(null)
+  const roomDialogRef = useRef<HTMLElement>(null)
+  const dialogReturnFocusRef = useRef<HTMLButtonElement | null>(null)
+
+  function openRoomDialog(source: 'room' | 'tools') {
+    dialogReturnFocusRef.current = source === 'room' ? roomTriggerRef.current : toolsTriggerRef.current
+    setRoomMenuOpen(false)
+    setToolsMenuOpen(false)
+    setNewRoomOpen(true)
+  }
+
+  useEffect(() => {
+    if (!newRoomOpen) return
+    const dialog = roomDialogRef.current
+    if (!dialog) return
+    dialog.querySelector<HTMLInputElement>('input')?.focus()
+
+    function handleDialogKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setNewRoomOpen(false)
+        return
+      }
+      if (event.key !== 'Tab' || !dialog) return
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), [tabindex="0"]',
+      ))
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+      }
+    }
+
+    dialog.addEventListener('keydown', handleDialogKey)
+    return () => {
+      dialog.removeEventListener('keydown', handleDialogKey)
+      dialogReturnFocusRef.current?.focus()
+    }
+  }, [newRoomOpen])
 
   useEffect(() => { void useAvi.getState().hydrate() }, [])
 
@@ -491,22 +576,22 @@ export default function SketchbookPage() {
       <div className="header-brand-room">
         <button className="brand-button" type="button" onClick={() => setView('desk')} aria-label="AVI sketchbook home"><LogoMark /><span className="brand-name">AVI<span>.</span></span><span className="brand-edition">sketchbook no. 7</span></button>
         <div className="dropdown-wrap">
-          <button className="touch-box room-select" type="button" aria-expanded={roomMenuOpen} onClick={() => { setRoomMenuOpen((open) => !open); setToolsMenuOpen(false) }}><SketchFrame seedKey={`room-${page}`} width={250} height={48} /><span>room: {activeRoomLabel} ({roomItems.length})</span><ChevronDown size={15} /></button>
+          <button ref={roomTriggerRef} className="touch-box room-select" type="button" aria-expanded={roomMenuOpen} onClick={() => { setRoomMenuOpen((open) => !open); setToolsMenuOpen(false) }}><SketchFrame seedKey={`room-${page}`} width={250} height={48} /><span>room: {activeRoomLabel} ({roomItems.length})</span><ChevronDown size={15} /></button>
           {roomMenuOpen && <div className="sketch-menu room-menu" role="menu"><SketchFrame seedKey="room-menu-frame" width={300} height={320} /><div className="menu-content"><p className="font-type menu-label">select project room</p>
             <button role="menuitem" type="button" onClick={() => { setPage(ALL_PAGE); setRoomMenuOpen(false) }}>all studies <span className="font-type">{items.length}</span></button>
             {rooms.map((room) => <button role="menuitem" key={room.id} type="button" onClick={() => { setPage(room.id); setRoomMenuOpen(false) }}>{room.name.toLowerCase()} <span className="font-type">{items.filter((item) => item.fields.collection?.value === room.id).length}</span></button>)}
             <button role="menuitem" type="button" onClick={() => { setPage(UNFILED_PAGE); setRoomMenuOpen(false) }}>unfiled <span className="font-type">{items.filter((item) => !item.fields.collection?.value).length}</span></button>
-            <button className="new-room-link" role="menuitem" type="button" onClick={() => { setNewRoomOpen(true); setRoomMenuOpen(false) }}>+ new room…</button>
+            <button className="new-room-link" role="menuitem" type="button" onClick={() => openRoomDialog('room')}>+ new room…</button>
           </div></div>}
         </div>
       </div>
 
       <nav className="sketch-nav" aria-label="Sections">
         {([['desk', 'studies & pad'], ['review', `triage (${reviewItems.length})`], ['library', 'index'], ['ask', 'ask avi']] as const).map(([id, label]) => <button key={id} type="button" className={`nav-sketch${view === id ? ' active' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => { audioEngine.tap(); setView(id); if (id === 'review') setReviewId(reviewItems[0]?.id ?? null) }}>{label}</button>)}
-        <div className="dropdown-wrap tools-wrap"><button className="touch-box tools-select" type="button" aria-expanded={toolsMenuOpen} onClick={() => { setToolsMenuOpen((open) => !open); setRoomMenuOpen(false) }}><SketchFrame seedKey="tools-menu-button" width={128} height={44} /><span>tools ▾</span></button>
+        <div className="dropdown-wrap tools-wrap"><button ref={toolsTriggerRef} className="touch-box tools-select" type="button" aria-expanded={toolsMenuOpen} onClick={() => { setToolsMenuOpen((open) => !open); setRoomMenuOpen(false) }}><SketchFrame seedKey="tools-menu-button" width={128} height={44} /><span>tools ▾</span></button>
           {toolsMenuOpen && <div className="sketch-menu tools-menu"><SketchFrame seedKey="tools-menu-frame" width={260} height={210} /><div className="menu-content">
             <button type="button" onClick={() => { setSoundOn(audioEngine.toggle(!soundOn)); setToolsMenuOpen(false) }}>pencil sound <span className="font-type">{soundOn ? 'on' : 'off'}</span></button>
-            <button type="button" onClick={() => { setToolsMenuOpen(false); setNewRoomOpen(true) }}>new project room <Plus size={14} /></button>
+            <button type="button" onClick={() => openRoomDialog('tools')}>new project room <Plus size={14} /></button>
             <button type="button" onClick={() => { setToolsMenuOpen(false); setView('review'); setReviewId(reviewItems[0]?.id ?? null) }}>bulk stamp / revert <SlidersHorizontal size={14} /></button>
             <button type="button" onClick={() => { setToolsMenuOpen(false); setView('library') }}>taxonomy &amp; tags <SlidersHorizontal size={14} /></button>
             <button type="button" onClick={() => { setToolsMenuOpen(false); void exportArchive() }}>export archive JSON <Download size={14} /></button>
@@ -572,8 +657,8 @@ export default function SketchbookPage() {
         {activeReview ? <article className="review-study study-card"><SketchFrame seedKey={`review-${activeReview.id}`} width={640} height={620} tape strokeWidth={1.7} />
           <div className="review-study-top"><span className="font-type">study {reviewItems.findIndex((item) => item.id === activeReview.id) + 1} of {reviewItems.length} · {typeFor(activeReview)}</span><span className="font-type">{sourceFor(activeReview)}</span></div>
           <div className="review-art"><AttachmentPreview item={activeReview} kind={typeFor(activeReview)} /></div>
-          <h2 className="font-sketch">{titleFor(activeReview)}</h2><p className="font-hand review-summary">{summaryFor(activeReview)}</p>
-          {activeReview.whyISavedThis && <p className="font-hand saved-note">“{activeReview.whyISavedThis}”</p>}
+          <h2 className="font-sketch">{titleFor(activeReview)}</h2><ExpandableText key={activeReview.id} className="review-summary" text={summaryFor(activeReview)} />
+          {activeReview.whyISavedThis && <ExpandableText key={`${activeReview.id}-why`} className="saved-note" text={`“${activeReview.whyISavedThis}”`} />}
           <div className="review-fields">{REVIEW_FIELDS.map((name) => {
             const field = activeReview.fields[name]
             if (!field) return null
@@ -598,7 +683,7 @@ export default function SketchbookPage() {
             {!filteredItems.length && <div className="index-empty font-hand">No studies match that phrase. Try another word or clear the filters.</div>}</div>
         </div>
         <aside className="index-detail study-card">{selectedItem && filteredItems.some((item) => item.id === selectedItem.id) ? <><SketchFrame seedKey={`index-detail-${selectedItem.id}`} width={380} height={520} tape />
-            <div className="detail-content"><span className="font-type">{typeFor(selectedItem)} · {sourceFor(selectedItem)} · {dateLabel(selectedItem.createdAt)}</span><h2 className="font-sketch">{titleFor(selectedItem)}</h2><p className="font-hand">{summaryFor(selectedItem)}</p>{selectedItem.whyISavedThis && <blockquote className="font-hand">“{selectedItem.whyISavedThis}”</blockquote>}
+            <div className="detail-content"><span className="font-type">{typeFor(selectedItem)} · {sourceFor(selectedItem)} · {dateLabel(selectedItem.createdAt)}</span><h2 className="font-sketch">{titleFor(selectedItem)}</h2><ExpandableText key={selectedItem.id} text={summaryFor(selectedItem)} />{selectedItem.whyISavedThis && <ExpandableText key={`${selectedItem.id}-why`} className="saved-note" text={`“${selectedItem.whyISavedThis}”`} />}
               <div className="detail-data"><span className="font-type">ROOM</span><strong className="font-hand">{itemRoomName(selectedItem)}</strong><span className="font-type">TAGS</span><strong className="font-hand">{(selectedItem.fields.tags?.value ?? []).map((tag) => tagLabel(String(tag))).join(', ') || 'none yet'}</strong></div>
               {selectedItem.url && <a href={selectedItem.url} target="_blank" rel="noreferrer" className="hand-link font-hand">open original <ExternalLink size={14} /></a>}
               <div className="detail-actions">{hasSuggestions(selectedItem) && <button type="button" className="touch-box" onClick={() => acceptItems([selectedItem.id])}><SketchFrame seedKey="index-stamp" width={132} height={40} /><span>stamp study</span></button>}<button type="button" className="hand-link font-hand" onClick={() => deleteItems([selectedItem.id])}>tear out ×</button></div>
@@ -617,7 +702,7 @@ export default function SketchbookPage() {
     <footer className="sketch-footer"><div><div className="footer-brand"><LogoMark size={40} /><span className="font-sketch">AVI.</span></div><p className="font-hand">square hand-drawn touch boxes, graphite paper grain, and multimodal studies.</p></div><button className="touch-box footer-undo" type="button" onClick={undo} disabled={!undoCount}><SketchFrame seedKey="footer-undo" width={160} height={44} /><span>undo ({undoCount})</span></button></footer>
     <div className="sketch-toasts" aria-live="polite">{toasts.map((toast) => <div className="sketch-toast" role="status" key={toast.id}><SketchFrame seedKey={`toast-${toast.id}`} width={350} height={56} /><span className="font-hand">{toast.message}</span>{toast.action && <button type="button" onClick={toast.action.run}>undo</button>}<button type="button" onClick={() => dismissToast(toast.id)} aria-label="Dismiss notification"><X size={14} /></button></div>)}{notice && <div className="sketch-toast" role="status"><SketchFrame seedKey="save-toast" width={350} height={56} /><span className="font-hand">{notice}</span><Check size={15} /></div>}</div>
 
-    {newRoomOpen && <div className="sketch-modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setNewRoomOpen(false) }}><section className="new-room-dialog study-card" role="dialog" aria-modal="true" aria-labelledby="new-room-title"><SketchFrame seedKey="new-room-frame" width={460} height={260} tape /><div className="dialog-inner"><div className="dialog-top font-type"><span>new sketchbook room</span><button type="button" onClick={() => setNewRoomOpen(false)} aria-label="Close"><X size={16} /></button></div><h2 id="new-room-title" className="font-sketch">Start a new page.</h2><form onSubmit={submitRoom}><input className="font-hand" value={newRoomName} onChange={(event) => setNewRoomName(event.target.value)} maxLength={50} placeholder="name this room…" aria-label="Room name" /><button className="touch-box" type="submit" disabled={!newRoomName.trim()}><SketchFrame seedKey="create-room" width={130} height={42} /><span>make room</span></button></form></div></section></div>}
+    {newRoomOpen && <div className="sketch-modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setNewRoomOpen(false) }}><section ref={roomDialogRef} className="new-room-dialog study-card" role="dialog" aria-modal="true" aria-labelledby="new-room-title"><SketchFrame seedKey="new-room-frame" width={460} height={260} tape /><div className="dialog-inner"><div className="dialog-top font-type"><span>new sketchbook room</span><button type="button" onClick={() => setNewRoomOpen(false)} aria-label="Close"><X size={16} /></button></div><h2 id="new-room-title" className="font-sketch">Start a new page.</h2><form onSubmit={submitRoom}><input className="font-hand" value={newRoomName} onChange={(event) => setNewRoomName(event.target.value)} maxLength={50} placeholder="name this room…" aria-label="Room name" /><button className="touch-box" type="submit" disabled={!newRoomName.trim()}><SketchFrame seedKey="create-room" width={130} height={42} /><span>make room</span></button></form></div></section></div>}
   </div>
 }
 
@@ -631,8 +716,8 @@ function StudyCard({ item, index, roomName, expanded, onExpand, onInspect, onDel
     <SketchFrame seedKey={`study-card-${item.id}`} width={360} height={590} tape />
     <div className="tile-top font-type"><span>fig. {index + 1} · {typeFor(item)}</span>{hasSuggestions(item) ? <button className="touch-box mini-stamp" type="button" onClick={onStamp}><SketchFrame seedKey={`stamp-${item.id}`} width={96} height={36} /><span>stamp ✓</span></button> : <span className="filed-stamp">{item.status === 'ready' ? 'FILED' : item.status.toUpperCase()}</span>}</div>
     <div className="tile-visual"><AttachmentPreview item={item} kind={typeFor(item)} /></div>
-    <h3 className="font-sketch">{titleFor(item)}</h3><p className="font-hand tile-summary">{summaryFor(item)}</p>
-    {item.whyISavedThis && <p className="font-hand tile-why">“{item.whyISavedThis}”</p>}
+    <h3 className="font-sketch">{titleFor(item)}</h3><ExpandableText className="tile-summary" text={summaryFor(item)} />
+    {item.whyISavedThis && <ExpandableText className="tile-why" text={`“${item.whyISavedThis}”`} />}
     <div className="tile-tags">{tags.slice(0, 3).map((tag) => <span className="font-type" key={String(tag)}>#{tagLabel(String(tag))}</span>)}</div>
     <div className="tile-bottom">{item.url ? <a className="font-hand" href={item.url} target="_blank" rel="noreferrer">open it →</a> : <span className="font-type">{dateLabel(item.createdAt)}</span>}<button type="button" className="font-hand fields-toggle" aria-expanded={expanded} onClick={onExpand}>{expanded ? 'hide fields ▲' : 'fields ▼'}</button></div>
     {expanded && <div className="tile-fields">{(['oneLineSummary', 'tags', 'collection', 'type', 'source'] as FieldName[]).map((name) => {
